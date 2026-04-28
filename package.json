@@ -1,0 +1,32 @@
+{
+  "name": "emr-writing-sentry-cli",
+  "version": "1.0.0",
+  "description": "电子病历书写时实时缺陷标注系统 - Node.js CLI",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "jest",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "emr",
+    "medical",
+    "quality-control",
+    "cli"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^11.0.0",
+    "dotenv": "^16.0.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.0.0",
+    "@types/node": "^20.0.0",
+    "jest": "^29.0.0",
+    "ts-jest": "^29.4.9",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.0.0"
+  }
+}

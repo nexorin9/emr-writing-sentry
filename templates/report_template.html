@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子病历质控分析报告 - {{ patient_id }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        /* Header */
+        .report-header {
+            background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px 12px 0 0;
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+        }
+        .report-header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        .report-header .subtitle {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .report-header .meta {
+            margin-top: 15px;
+            font-size: 13px;
+            opacity: 0.85;
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        .report-header .meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        /* Score Dashboard */
+        .score-dashboard {
+            background: white;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 30px;
+            border-left: 1px solid #e8eaed;
+            border-right: 1px solid #e8eaed;
+        }
+        .score-gauge {
+            text-align: center;
+        }
+        .score-gauge svg {
+            width: 160px;
+            height: 160px;
+        }
+        .score-gauge .score-value {
+            font-size: 42px;
+            font-weight: 700;
+            fill: {{ '#4caf50' if score.total_score >= 80 else '#ff9800' if score.total_score >= 60 else '#f44336' }};
+        }
+        .score-gauge .score-label {
+            font-size: 14px;
+            fill: #666;
+        }
+        .score-details {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+        }
+        .score-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .score-item .label {
+            width: 120px;
+            font-size: 14px;
+            color: #555;
+        }
+        .score-item .bar-bg {
+            flex: 1;
+            height: 10px;
+            background: #e8eaed;
+            border-radius: 5px;
+            overflow: hidden;
+            max-width: 300px;
+        }
+        .score-item .bar-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.3s;
+        }
+        .score-item .bar-fill.required { background: #1a73e8; }
+        .score-item .bar-fill.exclusion { background: #ff9800; }
+        .score-item .bar-fill.temporal { background: #9c27b0; }
+        .score-item .value {
+            width: 60px;
+            text-align: right;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        /* Violation Summary */
+        .violation-summary {
+            background: white;
+            margin: 0;
+            padding: 20px 30px;
+            border-left: 1px solid #e8eaed;
+            border-right: 1px solid #e8eaed;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .violation-card {
+            flex: 1;
+            min-width: 140px;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .violation-card.missing {
+            background: #e3f2fd;
+            border: 1px solid #1a73e8;
+        }
+        .violation-card.exclusion {
+            background: #fff3e0;
+            border: 1px solid #ff9800;
+        }
+        .violation-card.temporal {
+            background: #f3e5f5;
+            border: 1px solid #9c27b0;
+        }
+        .violation-card .count {
+            font-size: 32px;
+            font-weight: 700;
+        }
+        .violation-card.missing .count { color: #1a73e8; }
+        .violation-card.exclusion .count { color: #ff9800; }
+        .violation-card.temporal .count { color: #9c27b0; }
+        .violation-card .type {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+        /* Section */
+        .section {
+            background: white;
+            margin: 0;
+            padding: 25px 30px;
+            border-left: 1px solid #e8eaed;
+            border-right: 1px solid #e8eaed;
+            border-top: 1px solid #e8eaed;
+        }
+        .section h2 {
+            font-size: 16px;
+            color: #1a73e8;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e3f2fd;
+        }
+        /* Tables */
+        .violation-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .violation-table th {
+            background: #f8f9fa;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 2px solid #e8eaed;
+        }
+        .violation-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .violation-table tr:hover {
+            background: #f8f9fa;
+        }
+        .severity-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .severity-tag.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .severity-tag.warning {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        /* Timeline ASCII */
+        .timeline {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: "Consolas", "Monaco", monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            white-space: pre;
+            line-height: 1.8;
+        }
+        .timeline .event {
+            margin: 4px 0;
+        }
+        .timeline .event.error { color: #c62828; }
+        .timeline .event.warning { color: #e65100; }
+        .timeline .event.ok { color: #2e7d32; }
+        /* Suggestions */
+        .suggestions {
+            list-style: none;
+        }
+        .suggestions li {
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-left: 4px solid #1a73e8;
+            margin-bottom: 10px;
+            border-radius: 0 6px 6px 0;
+        }
+        .suggestions li .field {
+            font-weight: 600;
+            color: #1a73e8;
+            margin-bottom: 4px;
+        }
+        .suggestions li .advice {
+            color: #555;
+            font-size: 14px;
+        }
+        /* Footer */
+        .report-footer {
+            background: #f8f9fa;
+            padding: 20px 30px;
+            border-radius: 0 0 12px 12px;
+            border: 1px solid #e8eaed;
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+        }
+        .no-violations {
+            text-align: center;
+            padding: 40px;
+            color: #4caf50;
+            font-size: 16px;
+        }
+        .no-violations .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="report-header">
+            <h1>电子病历质控分析报告</h1>
+            <div class="subtitle">EMR Writing Sentry - Medical Record Quality Control Report</div>
+            <div class="meta">
+                <span>患者ID: {{ patient_id }}</span>
+                <span>生成时间: {{ generated_at }}</span>
+                <span>报告版本: v1.0.0</span>
+            </div>
+        </div>
+
+        <!-- Score Dashboard -->
+        <div class="score-dashboard">
+            <div class="score-gauge">
+                <svg viewBox="0 0 120 120">
+                    <!-- Background arc -->
+                    <path d="M 60 10 A 50 50 0 1 1 59.99 10" fill="none" stroke="#e8eaed" stroke-width="10" stroke-linecap="round"/>
+                    <!-- Score arc -->
+                    <path d="M 60 10 A 50 50 0 {{ '1' if score.total_score > 50 else '0' }} 1 {{ '1' if score.total_score > 50 else '0' }} {{ 60 - 50 * (score.total_score / 100) | round(2) }}"
+                          fill="none"
+                          stroke="{{ '#4caf50' if score.total_score >= 80 else '#ff9800' if score.total_score >= 60 else '#f44336' }}"
+                          stroke-width="10" stroke-linecap="round"/>
+                    <text x="60" y="58" text-anchor="middle" class="score-value">{{ "%.1f"|format(score.total_score) }}</text>
+                    <text x="60" y="76" text-anchor="middle" class="score-label">综合得分</text>
+                </svg>
+            </div>
+            <div class="score-details">
+                <div class="score-item">
+                    <span class="label">必填项</span>
+                    <div class="bar-bg"><div class="bar-fill required" style="width: {{ score.required_fields_score }}%"></div></div>
+                    <span class="value">{{ "%.1f"|format(score.required_fields_score) }}%</span>
+                </div>
+                <div class="score-item">
+                    <span class="label">互斥项</span>
+                    <div class="bar-bg"><div class="bar-fill exclusion" style="width: {{ score.mutual_exclusion_score }}%"></div></div>
+                    <span class="value">{{ "%.1f"|format(score.mutual_exclusion_score) }}%</span>
+                </div>
+                <div class="score-item">
+                    <span class="label">时间序</span>
+                    <div class="bar-bg"><div class="bar-fill temporal" style="width: {{ score.temporal_sequence_score }}%"></div></div>
+                    <span class="value">{{ "%.1f"|format(score.temporal_sequence_score) }}%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Violation Summary Cards -->
+        <div class="violation-summary">
+            <div class="violation-card missing">
+                <div class="count">{{ score.missing_fields_count }}</div>
+                <div class="type">缺失必填项</div>
+            </div>
+            <div class="violation-card exclusion">
+                <div class="count">{{ score.exclusion_violations_count }}</div>
+                <div class="type">互斥项违规</div>
+            </div>
+            <div class="violation-card temporal">
+                <div class="count">{{ score.temporal_violations_count }}</div>
+                <div class="type">时间序违规</div>
+            </div>
+        </div>
+
+        {% if missing_fields %}
+        <!-- Missing Fields Section -->
+        <div class="section">
+            <h2>缺失必填项 ({{ missing_fields|length }})</h2>
+            <table class="violation-table">
+                <thead>
+                    <tr>
+                        <th>字段名称</th>
+                        <th>显示名称</th>
+                        <th>严重程度</th>
+                        <th>说明</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in missing_fields %}
+                    <tr>
+                        <td><code>{{ item.field_name }}</code></td>
+                        <td>{{ item.display_name }}</td>
+                        <td><span class="severity-tag {{ item.severity }}">{{ '错误' if item.severity == 'error' else '警告' }}</span></td>
+                        <td>{{ item.description }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if exclusion_violations %}
+        <!-- Mutual Exclusion Violations -->
+        <div class="section">
+            <h2>互斥项违规 ({{ exclusion_violations|length }})</h2>
+            <table class="violation-table">
+                <thead>
+                    <tr>
+                        <th>规则ID</th>
+                        <th>规则名称</th>
+                        <th>涉及字段</th>
+                        <th>严重程度</th>
+                        <th>违规说明</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in exclusion_violations %}
+                    <tr>
+                        <td><code>{{ item.rule_id }}</code></td>
+                        <td>{{ item.rule_name }}</td>
+                        <td>{% for f in item.fields %}<code>{{ f }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</td>
+                        <td><span class="severity-tag {{ item.severity }}">{{ '错误' if item.severity == 'error' else '警告' }}</span></td>
+                        <td>{{ item.message }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if temporal_violations %}
+        <!-- Temporal Sequence Violations -->
+        <div class="section">
+            <h2>时间序违规 ({{ temporal_violations|length }})</h2>
+            <table class="violation-table">
+                <thead>
+                    <tr>
+                        <th>规则ID</th>
+                        <th>规则名称</th>
+                        <th>字段</th>
+                        <th>严重程度</th>
+                        <th>违规说明</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in temporal_violations %}
+                    <tr>
+                        <td><code>{{ item.rule_id }}</code></td>
+                        <td>{{ item.rule_name }}</td>
+                        <td><code>{{ item.field_name }}</code> ({{ item.field_display }})</td>
+                        <td><span class="severity-tag {{ item.severity }}">{{ '错误' if item.severity == 'error' else '警告' }}</span></td>
+                        <td>{{ item.message }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if temporal_violations or missing_fields or exclusion_violations %}
+        <!-- Timeline ASCII Art -->
+        <div class="section">
+            <h2>病历时间线</h2>
+            <div class="timeline">
+{% if timeline_events %}
+{% for event in timeline_events %}
+{{ event }}
+{% endfor %}
+{% else %}
+（无可用时间线数据）
+{% endif %}
+            </div>
+        </div>
+
+        <!-- Suggestions -->
+        <div class="section">
+            <h2>整改建议</h2>
+            <ul class="suggestions">
+            {% for suggestion in suggestions %}
+                <li>
+                    <div class="field">{{ suggestion.field }}</div>
+                    <div class="advice">{{ suggestion.advice }}</div>
+                </li>
+            {% endfor %}
+            </ul>
+        </div>
+        {% else %}
+        <!-- No Violations -->
+        <div class="section">
+            <div class="no-violations">
+                <div class="icon">[OK]</div>
+                <div>病历检查通过，无明显违规项</div>
+                <div style="font-size:13px;color:#888;margin-top:8px;">所有必填项完整、互斥关系正确、时间序合理</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <div class="report-footer">
+            本报告由 EMR Writing Sentry 自动生成 | 仅供参考，以实际病历内容为准
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# 互斥违规病历示例
+# 入院记录与出院记录同时为空，触发互斥规则 me001
+
+patient_id: "P20260428003"
+patient_name: "王五"
+gender: "男"
+age: 67
+department: "神经内科"
+ward: "10楼神经内科病区"
+bed_number: "10-08"
+
+# 时间字段
+admission_time: "2026-04-18 08:00"
+discharge_time: "2026-04-25 09:00"
+
+# 入院记录（空 - 触发互斥）
+admission_record: ""
+admitting_diagnosis: ""
+
+# 出院记录（空 - 触发互斥：入院出院记录不能同时为空）
+discharge_record: ""
+discharge_diagnosis: ""
+discharge_summary: ""
+
+# 主诉
+chief_complaint: "头晕、言语不清2天"
+present_illness: "患者2天前无明显诱因出现头晕，伴有言语不清右侧肢体无力，无恶心呕吐，无意识障碍，就诊于当地医院，行头颅CT示脑梗死，转入我院进一步治疗。"
+physical_examination: "T:36.5℃, P:72次/分, R:17次/分, BP:156/92mmHg。神志清，构音障碍，右侧鼻唇沟变浅，伸舌右偏。颈软，双肺呼吸音粗，未闻及干湿啰音。心率72次/分，律齐。右侧肢体肌力3级，肌张力正常，右侧巴氏征阳性。"
+diagnosis: "脑梗死（左侧半球）"
+treatment_plan: "1. 抗血小板聚集：阿司匹林肠溶片100mg qd 2. 调脂稳定斑块：阿托伐他汀钙片20mg qn 3. 营养神经 4. 康复训练"

@@ -1,0 +1,35 @@
+# 缺必填项病历示例
+# 用于测试必填项检测器
+
+patient_id: "P20260428002"
+patient_name: "李四"
+gender: "女"
+age: 45
+department: "消化内科"
+ward: "8楼消化内科病区"
+bed_number: "8-15"
+
+# 时间字段（故意缺省出院时间、出院诊断等）
+admission_time: "2026-04-22 10:00"
+# discharge_time 缺失 - 必填项
+
+# 入院记录（缺少入院记录内容）
+admission_record: ""
+admitting_diagnosis: "急性胃炎"
+
+# 出院记录（缺少出院小结）
+discharge_record: "患者经治疗后腹痛明显缓解，好转出院。"
+discharge_diagnosis: "急性胃炎"
+# discharge_summary 缺失 - warning 级别
+
+# 主诉（缺失 - error级别）
+chief_complaint: ""
+present_illness: "患者3天前无明显诱因出现上腹痛，呈阵发性绞痛，伴恶心、呕吐胃内容物，无腹泻，无发热，就诊于我院门诊。"
+# physical_examination 缺失
+# diagnosis 缺失
+# treatment_plan 缺失
+
+# 护理记录
+nursing_record: |
+  2026-04-22 11:00 入科，腹痛明显，医嘱给予禁食、补液处理。
+  2026-04-22 15:00 腹痛较前缓解，可进食流质。

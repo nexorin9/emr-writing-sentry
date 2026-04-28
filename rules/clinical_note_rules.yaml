@@ -1,0 +1,137 @@
+# 电子病历书写质控规则
+# 规则类型：required（必填项）、mutual_exclusion（互斥项）、temporal_sequence（时间序）
+
+required_fields:
+  # 住院病历必填项
+  inpatient:
+    - field_name: patient_id
+      display_name: 患者ID
+      description: 患者唯一标识
+      severity: error
+    - field_name: admission_time
+      display_name: 入院时间
+      description: 患者入院时间
+      severity: error
+    - field_name: discharge_time
+      display_name: 出院时间
+      description: 患者出院时间
+      severity: warning
+    - field_name: chief_complaint
+      display_name: 主诉
+      description: 患者主要不适症状
+      severity: error
+    - field_name: present_illness
+      display_name: 现病史
+      description: 本次疾病的详细发生、发展及诊治情况
+      severity: error
+    - field_name: physical_examination
+      display_name: 体格检查
+      description: 生命体征及全身检查结果
+      severity: error
+    - field_name: diagnosis
+      display_name: 诊断
+      description: 主要诊断及次要诊断
+      severity: error
+    - field_name: treatment_plan
+      display_name: 处置计划
+      description: 治疗方案及注意事项
+      severity: warning
+
+  # 入院记录必填项
+  admission_record:
+    - field_name: admission_record
+      display_name: 入院记录
+      description: 入院记录文书
+      severity: error
+    - field_name: admitting_diagnosis
+      display_name: 入院诊断
+      description: 入院时诊断
+      severity: error
+
+  # 出院记录必填项
+  discharge_record:
+    - field_name: discharge_record
+      display_name: 出院记录
+      description: 出院记录文书
+      severity: error
+    - field_name: discharge_diagnosis
+      display_name: 出院诊断
+      description: 出院时诊断
+      severity: error
+    - field_name: discharge_summary
+      display_name: 出院小结
+      description: 患者住院过程总结
+      severity: warning
+
+mutual_exclusion_rules:
+  # 入院记录与出院记录不能同时为空
+  - rule_id: me001
+    name: 入院出院记录互斥
+    description: 入院记录与出院记录不能同时为空（允许只有一种）
+    fields:
+      - admission_record
+      - discharge_record
+    severity: error
+    message: "入院记录与出院记录不能同时为空，至少需要填写一种记录"
+
+  # 手术记录与手术知情同意书互斥（手术相关）
+  - rule_id: me002
+    name: 手术记录与同意书互斥
+    description: 若有手术记录，则必须包含手术知情同意书
+    fields:
+      - surgery_record
+      - surgery_informed_consent
+    severity: error
+    message: "手术记录存在时，必须包含手术知情同意书"
+
+temporal_sequence_rules:
+  # 时间序规则定义
+  - rule_id: ts001
+    name: 入院出院时间顺序
+    description: 入院时间必须早于出院时间
+    field_pairs:
+      - earlier: admission_time
+        later: discharge_time
+        field_display_earlier: 入院时间
+        field_display_later: 出院时间
+    severity: error
+    message: "入院时间 {earlier_value} 必须早于出院时间 {later_value}"
+
+  - rule_id: ts002
+    name: 手术时间顺序
+    description: 手术时间必须在入院时间和出院时间之间
+    field_pairs:
+      - earlier: admission_time
+        later: surgery_time
+        field_display_earlier: 入院时间
+        field_display_later: 手术时间
+      - earlier: surgery_time
+        later: discharge_time
+        field_display_earlier: 手术时间
+        field_display_later: 出院时间
+    severity: error
+    message: "手术时间 {surgery_time} 必须在入院时间 {admission_time} 和出院时间 {discharge_time} 之间"
+
+  - rule_id: ts003
+    name: 体温记录时间约束
+    description: 体温记录时间不能超过当前系统时间
+    fields:
+      - vital_signs_temperature
+    allow_future: false
+    severity: warning
+    message: "体温记录时间 {value} 超过当前时间，请核实"
+
+  - rule_id: ts004
+    name: 病程记录时间顺序
+    description: 病程记录时间必须在入院后，出院前
+    field_pairs:
+      - earlier: admission_time
+        later: progress_note_time
+        field_display_earlier: 入院时间
+        field_display_later: 病程记录时间
+      - earlier: progress_note_time
+        later: discharge_time
+        field_display_earlier: 病程记录时间
+        field_display_later: 出院时间
+    severity: warning
+    message: "病程记录时间 {progress_note_time} 必须在入院时间 {admission_time} 和出院时间 {discharge_time} 之间"

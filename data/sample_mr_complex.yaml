@@ -1,0 +1,52 @@
+# 多种违规复合病历示例
+# 包含必填项缺失、互斥违规、时间序矛盾
+
+patient_id: "P20260428005"
+patient_name: "孙七"
+gender: "男"
+age: 72
+department: "呼吸内科"
+ward: "9楼呼吸内科病区"
+bed_number: "9-03"
+
+# 时间字段（入院时间晚于出院时间 - 严重时间序错误）
+admission_time: "2026-04-28 15:00"
+discharge_time: "2026-04-20 10:00"  # 出院早于入院！
+
+# 入院记录（空）
+admission_record: ""
+admitting_diagnosis: ""
+
+# 出院记录（空 - 与入院记录同时为空，触发互斥规则）
+discharge_record: ""
+discharge_diagnosis: ""
+discharge_summary: ""
+
+# 主诉（空）
+chief_complaint: ""
+# 现病史缺失
+present_illness: ""
+# 体格检查缺失
+physical_examination: ""
+# 诊断缺失
+diagnosis: ""
+# 处置计划缺失
+treatment_plan: ""
+
+# 手术记录（有空但有手术时间）
+surgery_record: "2026-04-25 09:00 胸腔闭式引流术。局麻成功后，取右侧腋中线第7肋间切口..."
+surgery_time: "2026-04-25 09:00"
+# 手术知情同意书缺失（触发 me002）
+
+# 护理记录
+nursing_record: |
+  2026-04-20 08:00 患者因"咳嗽咳痰发热5天"入院。
+  2026-04-22 10:00 患者仍发热，体温38.5℃，行胸腔穿刺抽液。
+  2026-04-25 11:00 引流术后返回病房，生命体征平稳。
+
+# 病程记录时间（在入院之前 - 违规）
+progress_note_time: "2026-04-28 06:00"  # 早于 admission_time 15:00
+
+# 生命体征（体温记录时间异常）
+vital_signs_temperature: "37.2"
+vital_signs_temperature_time: "2026-04-19 08:00"  # 早于入院时间

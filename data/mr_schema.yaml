@@ -1,0 +1,245 @@
+# 病历数据结构定义文档
+# 本文档定义电子病历书写质控系统（EMR Writing Sentry）所使用的病历数据 YAML Schema
+
+# ========== 基本信息 ==========
+patient_id:
+  type: string
+  description: 患者唯一标识符
+  required: true
+  example: "P20260428001"
+
+patient_name:
+  type: string
+  description: 患者姓名
+  required: false
+  example: "张三"
+
+gender:
+  type: string
+  description: 性别（男/女）
+  required: false
+  example: "男"
+
+age:
+  type: integer
+  description: 年龄
+  required: false
+  example: 58
+
+department:
+  type: string
+  description: 科室
+  required: false
+  example: "心内科"
+
+ward:
+  type: string
+  description: 病区
+  required: false
+  example: "12楼心内科病区"
+
+bed_number:
+  type: string
+  description: 床位号
+  required: false
+  example: "12-03"
+
+# ========== 时间字段 ==========
+admission_time:
+  type: datetime
+  description: 入院时间（格式：YYYY-MM-DD HH:MM）
+  required: true
+  format: "%Y-%m-%d %H:%M"
+  validation_rules:
+    - 不能为空
+    - 必须早于出院时间
+    - 必须早于手术时间
+
+discharge_time:
+  type: datetime
+  description: 出院时间（格式：YYYY-MM-DD HH:MM）
+  required: true (inpatient group)
+  format: "%Y-%m-%d %H:%M"
+  validation_rules:
+    - 必须晚于入院时间
+
+surgery_time:
+  type: datetime
+  description: 手术时间（格式：YYYY-MM-DD HH:MM）
+  required: false
+  format: "%Y-%m-%d %H:%M"
+  validation_rules:
+    - 必须在入院时间和出院时间之间
+
+progress_note_time:
+  type: datetime
+  description: 病程记录时间（格式：YYYY-MM-DD HH:MM）
+  required: false
+  format: "%Y-%m-%d %H:%M"
+  validation_rules:
+    - 必须在入院时间和出院时间之间
+
+# ========== 入院记录 ==========
+admission_record:
+  type: text
+  description: 入院记录文书内容
+  required: true (admission_record group)
+  min_length: 10
+  validation_rules:
+    - 不能与出院记录同时为空
+
+admitting_diagnosis:
+  type: string
+  description: 入院诊断
+  required: true (admission_record group)
+  validation_rules:
+    - 不能为空（当有入院记录时）
+
+# ========== 出院记录 ==========
+discharge_record:
+  type: text
+  description: 出院记录文书内容
+  required: true (discharge_record group)
+  min_length: 10
+  validation_rules:
+    - 不能与入院记录同时为空
+
+discharge_diagnosis:
+  type: string
+  description: 出院诊断
+  required: true (discharge_record group)
+  validation_rules:
+    - 不能为空（当有出院记录时）
+
+discharge_summary:
+  type: text
+  description: 出院小结
+  required: false (warning级别)
+  min_length: 10
+  validation_rules:
+    - 建议填写
+
+# ========== 病历正文 ==========
+chief_complaint:
+  type: text
+  description: 主诉
+  required: true (inpatient group)
+  min_length: 5
+  validation_rules:
+    - 不能为空
+    - 通常不超过200字
+
+present_illness:
+  type: text
+  description: 现病史
+  required: true (inpatient group)
+  min_length: 10
+  validation_rules:
+    - 不能为空
+    - 应包含起病时间、诱因、主要症状、伴随症状、诊治经过
+
+physical_examination:
+  type: text
+  description: 体格检查
+  required: true (inpatient group)
+  min_length: 10
+  validation_rules:
+    - 不能为空
+    - 应包含生命体征及全身检查结果
+
+diagnosis:
+  type: string
+  description: 诊断
+  required: true (inpatient group)
+  validation_rules:
+    - 不能为空
+    - 应包含主要诊断和次要诊断
+
+treatment_plan:
+  type: text
+  description: 处置计划
+  required: false (warning级别)
+  min_length: 5
+  validation_rules:
+    - 建议填写完整治疗方案
+
+# ========== 手术相关 ==========
+surgery_record:
+  type: text
+  description: 手术记录
+  required: false
+  min_length: 10
+  validation_rules:
+    - 若填写手术时间，则必须填写手术记录
+    - 若有手术记录，则必须包含手术知情同意书
+
+surgery_informed_consent:
+  type: string
+  description: 手术知情同意书状态
+  required: false
+  validation_rules:
+    - 若有手术记录，则必须签署
+
+# ========== 护理记录 ==========
+nursing_record:
+  type: text
+  description: 护理记录（多行文本）
+  required: false
+  validation_rules:
+    - 可多行，每行以时间戳开头
+
+# ========== 生命体征 ==========
+vital_signs_temperature:
+  type: float
+  description: 体温（℃）
+  required: false
+  range: 35.0-42.0
+
+vital_signs_temperature_time:
+  type: datetime
+  description: 体温记录时间
+  required: false
+  validation_rules:
+    - 不能超过当前系统时间（allow_future: false）
+
+# ========== 知情同意 ==========
+informed_consent_blood_transfusion:
+  type: string
+  description: 输血知情同意书状态
+  required: false
+  example: "已签署输血知情同意书"
+
+informed_consent_surgery:
+  type: string
+  description: 手术知情同意书状态
+  required: false
+  example: "已签署手术知情同意书"
+
+# ========== 字段分组 ==========
+field_groups:
+  inpatient:
+    - patient_id
+    - admission_time
+    - discharge_time
+    - chief_complaint
+    - present_illness
+    - physical_examination
+    - diagnosis
+    - treatment_plan
+
+  admission_record:
+    - admission_record
+    - admitting_diagnosis
+
+  discharge_record:
+    - discharge_record
+    - discharge_diagnosis
+    - discharge_summary
+
+# ========== 数据类型说明 ==========
+data_types:
+  string: 字符串，可包含任意文本
+  text: 长文本，用于病历正文等大段内容
+  integer: 整数
+  float: 浮点数
+  datetime: 日期时间，格式为 YYYY-MM-DD HH:MM
